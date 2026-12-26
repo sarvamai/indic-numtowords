@@ -176,6 +176,9 @@ def num2words(number, lang = 'en', variations = False, split=False):
     if lang in extended_supported_langs:
         return num2words_extended(number, lang=lang, variations=variations, split=split)
 
+    if lang == "od":
+        lang = "or"
+
     if lang not in supported_langs:
         raise ValueError(f"Language not supported. Please check the language code.")
     
@@ -186,7 +189,7 @@ def num2words(number, lang = 'en', variations = False, split=False):
 
     results = lang_func_dict[lang](number)
     if variations == False:
-        return results[0]
+        return re.sub(r"[\u200c\u200b]", "", results[0])
     variations = list(set(get_variations(number, lang)))
     results.extend(variations)
     results = [re.sub(r"[\u200c\u200b]", "", line) for line in results]
@@ -236,29 +239,17 @@ def num2words_extended(number: int | str, lang: str, variations: bool = False, s
     return result_text if variations else result_text[idx]
 
 def add_variation(num, word, lang):
-    user_variation_file = user_variation_file_map[lang]
-    user_variation_dict = dict()
-
-    with open(user_variation_file, 'r') as f:
-        reader = csv.reader(f, delimiter='\t')
-        for row in reader:
-            user_variation_dict[row[0]] = list(row[1:])
-
-    if num in user_variation_dict:
-        user_variation_dict[num].append(word)
-    else:
-        user_variation_dict[num] = [word]
-    
-    with open(user_variation_file, 'w') as f:
-        for num in user_variation_dict.keys():
-            line = num + '\t'
-            for word in user_variation_dict[num]:
-                line += word + '\t'
-            line = line.strip()
-            line += '\n'
-            f.write(line)
+    if lang == "od":
+        lang = "or"
+    user_variation_dict = user_variation_file_map[lang]
+    key = int(num)
+    existing = user_variation_dict.setdefault(key, [])
+    if word not in existing:
+        existing.append(word)
 
 def get_variations(num, lang):
+    if lang == "od":
+        lang = "or"
     user_variation_dict = user_variation_file_map[lang]
 
     if int(num) in user_variation_dict:
